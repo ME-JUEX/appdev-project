@@ -34,6 +34,31 @@
       </nav>
 
       <div class="sidebar-bottom">
+        <section class="music-card" aria-label="Lofi music player">
+          <div class="music-head">
+            <div>
+              <span class="music-label">Lofi radio</span>
+              <strong id="trackTitle">Rainy Window</strong>
+            </div>
+            <span class="playing-bars" id="playingBars" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div class="music-controls">
+            <button class="music-button" id="previousTrack" aria-label="Previous track" title="Previous track">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zm3 7 9 7V5z"/></svg>
+            </button>
+            <button class="music-button play" id="playMusic" aria-label="Play music" title="Play music">
+              <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+            </button>
+            <button class="music-button" id="nextTrack" aria-label="Next track" title="Next track">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM6 5v14l9-7z"/></svg>
+            </button>
+          </div>
+          <label class="volume-label" for="musicVolume">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zm4.5 3.5a5 5 0 0 1 0 7"/></svg>
+            <input type="range" id="musicVolume" min="0" max="100" value="35" aria-label="Music volume">
+          </label>
+        </section>
         <div class="progress-card">
           <div class="progress-head"><span>Today&apos;s progress</span><strong id="progressPercent">0%</strong></div>
           <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>

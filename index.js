@@ -231,4 +231,169 @@ const STORAGE_KEY = "dayflow.tasks";
     document.getElementById("dateLabel").textContent = new Date().toLocaleDateString(undefined, {
       weekday: "long", month: "long", day: "numeric"
     });
+
+    const lofiTracks = [
+      { title: "Rainy Window", bpm: 68, root: 48, wave: "sine", chords: [[0, 3, 7, 10], [-2, 2, 5, 9], [-5, -1, 2, 7], [-3, 0, 4, 7]] },
+      { title: "Soft Morning", bpm: 76, root: 50, wave: "triangle", chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [-5, -1, 2, 5], [-2, 2, 5, 9]] },
+      { title: "Cloud Garden", bpm: 62, root: 45, wave: "sine", chords: [[0, 3, 7, 10], [-4, -1, 3, 7], [-2, 2, 5, 9], [-5, -1, 2, 7]] },
+      { title: "Late Night Tea", bpm: 72, root: 53, wave: "triangle", chords: [[0, 4, 7, 10], [-2, 2, 5, 9], [-5, -1, 2, 5], [-3, 0, 3, 7]] },
+      { title: "Paper Lanterns", bpm: 66, root: 47, wave: "sine", chords: [[0, 3, 7, 10], [-5, -1, 2, 7], [-2, 2, 5, 9], [-3, 0, 4, 7]] }
+    ];
+
+    let trackIndex = 0;
+    let isPlaying = false;
+    let audioContext = null;
+    let masterGain = null;
+    let scheduler = null;
+    let nextNoteTime = 0;
+    let step = 0;
+    let noiseSource = null;
+
+    const musicCard = document.querySelector(".music-card");
+    const trackTitle = document.getElementById("trackTitle");
+    const playMusic = document.getElementById("playMusic");
+    const volumeControl = document.getElementById("musicVolume");
+
+    function midiToFrequency(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function createNoiseBuffer(context) {
+      const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.55;
+      return buffer;
+    }
+
+    function ensureAudio() {
+      if (audioContext) return;
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioContext.createGain();
+      masterGain.gain.value = Number(volumeControl.value) / 100 * 0.38;
+      masterGain.connect(audioContext.destination);
+
+      noiseSource = audioContext.createBufferSource();
+      noiseSource.buffer = createNoiseBuffer(audioContext);
+      noiseSource.loop = true;
+      const noiseFilter = audioContext.createBiquadFilter();
+      noiseFilter.type = "lowpass";
+      noiseFilter.frequency.value = 900;
+      const noiseGain = audioContext.createGain();
+      noiseGain.gain.value = 0.018;
+      noiseSource.connect(noiseFilter).connect(noiseGain).connect(masterGain);
+      noiseSource.start();
+    }
+
+    function scheduleTone(frequency, time, duration, volume, type, detune = 0) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
+      oscillator.type = type;
+      oscillator.frequency.value = frequency;
+      oscillator.detune.value = detune;
+      filter.type = "lowpass";
+      filter.frequency.value = 950 + (trackIndex * 90);
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(volume, time + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      oscillator.connect(filter).connect(gain).connect(masterGain);
+      oscillator.start(time);
+      oscillator.stop(time + duration + 0.05);
+    }
+
+    function scheduleStep(time) {
+      const track = lofiTracks[trackIndex];
+      const beatLength = 60 / track.bpm;
+
+      if (step % 16 === 0) {
+        const chord = track.chords[(step / 16) % track.chords.length];
+        chord.forEach((offset, index) => {
+          scheduleTone(midiToFrequency(track.root + offset), time, beatLength * 7, 0.018, track.wave, index % 2 ? 3 : -3);
+        });
+      }
+
+      if (step % 4 === 0) scheduleKick(time);
+      if (step % 8 === 6) scheduleHat(time);
+
+      if (step % 2 === 0) {
+        const chord = track.chords[Math.floor(step / 16) % track.chords.length];
+        const melody = [0, 2, 1, 3, 2, 0, 3, 1];
+        const offset = chord[melody[Math.floor(step / 2) % melody.length]];
+        scheduleTone(midiToFrequency(track.root + 12 + offset), time, beatLength * 0.7, 0.012, "triangle");
+      }
+    }
+
+    function scheduleKick(time) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(110, time);
+      oscillator.frequency.exponentialRampToValueAtTime(42, time + 0.12);
+      gain.gain.setValueAtTime(0.12, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+      oscillator.connect(gain).connect(masterGain);
+      oscillator.start(time);
+      oscillator.stop(time + 0.2);
+    }
+
+    function scheduleHat(time) {
+      const bufferSource = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      bufferSource.buffer = createNoiseBuffer(audioContext);
+      bufferSource.loop = false;
+      filter.type = "highpass";
+      filter.frequency.value = 4500;
+      gain.gain.setValueAtTime(0.018, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.035);
+      bufferSource.connect(filter).connect(gain).connect(masterGain);
+      bufferSource.start(time);
+      bufferSource.stop(time + 0.04);
+    }
+
+    function schedulerTick() {
+      if (!audioContext || !isPlaying) return;
+      const track = lofiTracks[trackIndex];
+      const sixteenthLength = 60 / track.bpm / 4;
+      while (nextNoteTime < audioContext.currentTime + 0.15) {
+        scheduleStep(nextNoteTime);
+        nextNoteTime += sixteenthLength;
+        step = (step + 1) % 64;
+      }
+    }
+
+    function startMusic() {
+      ensureAudio();
+      audioContext.resume();
+      isPlaying = true;
+      nextNoteTime = audioContext.currentTime + 0.05;
+      step = 0;
+      scheduler = window.setInterval(schedulerTick, 25);
+      musicCard.classList.add("playing");
+      playMusic.setAttribute("aria-label", "Pause music");
+    }
+
+    function pauseMusic() {
+      isPlaying = false;
+      window.clearInterval(scheduler);
+      scheduler = null;
+      if (audioContext) audioContext.suspend();
+      musicCard.classList.remove("playing");
+      playMusic.setAttribute("aria-label", "Play music");
+    }
+
+    function changeTrack(direction) {
+      trackIndex = (trackIndex + direction + lofiTracks.length) % lofiTracks.length;
+      trackTitle.textContent = lofiTracks[trackIndex].title;
+      step = 0;
+      if (isPlaying) nextNoteTime = audioContext.currentTime + 0.05;
+    }
+
+    playMusic.addEventListener("click", () => isPlaying ? pauseMusic() : startMusic());
+    document.getElementById("previousTrack").addEventListener("click", () => changeTrack(-1));
+    document.getElementById("nextTrack").addEventListener("click", () => changeTrack(1));
+    volumeControl.addEventListener("input", () => {
+      if (masterGain) masterGain.gain.setTargetAtTime(Number(volumeControl.value) / 100 * 0.38, audioContext.currentTime, 0.02);
+    });
+    trackTitle.textContent = lofiTracks[trackIndex].title;
     render();
