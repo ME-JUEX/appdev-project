@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8f5">
+  <title>Dayflow - Your calm daily planner</title>
+    <link rel="stylesheet" href="index.css">
+    <link rel="script" href="index.js">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>
+        </span>
+        Dayflow
+      </div>
+
+      <nav class="nav" aria-label="Task views">
+        <button class="nav-button active" data-filter="today">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Today <span class="count" id="todayCount">0</span>
+        </button>
+        <button class="nav-button" data-filter="all">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          All tasks <span class="count" id="allCount">0</span>
+        </button>
+        <button class="nav-button" data-filter="completed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          Completed <span class="count" id="completedCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="progress-card">
+          <div class="progress-head"><span>Today&apos;s progress</span><strong id="progressPercent">0%</strong></div>
+          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        </div>
+        <div class="sidebar-actions">
+          <button class="icon-button" id="themeButton" aria-label="Toggle color theme" title="Toggle theme">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="dateLabel"></p>
+          <h1 id="viewTitle">Today</h1>
+        </div>
+        <button class="add-button" id="addButton">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add task</span>
+        </button>
+      </header>
+
+      <div class="toolbar">
+        <label class="search" aria-label="Search tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input type="search" id="searchInput" placeholder="Search tasks">
+        </label>
+        <select class="filter-select" id="categoryFilter" aria-label="Filter by category">
+          <option value="all">All categories</option>
+          <option value="Personal">Personal</option>
+          <option value="Work">Work</option>
+          <option value="Health">Health</option>
+          <option value="Learning">Learning</option>
+        </select>
+      </div>
+
+      <section class="task-list" id="taskList" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <dialog id="taskDialog">
+    <div class="dialog-head">
+      <h2 id="dialogTitle">Add task</h2>
+      <button class="dialog-close" id="dialogClose" aria-label="Close">&times;</button>
+    </div>
+    <form id="taskForm">
+      <input type="hidden" id="taskId">
+      <div class="field">
+        <label for="taskTitle">Task name</label>
+        <input id="taskTitle" maxlength="120" required placeholder="What needs to get done?">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="taskCategory">Category</label>
+          <select id="taskCategory">
+            <option>Personal</option>
+            <option>Work</option>
+            <option>Health</option>
+            <option>Learning</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskDate">Due date</label>
+          <input type="date" id="taskDate" required>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" id="cancelButton">Cancel</button>
+        <button type="submit" class="save-button">Save task</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
