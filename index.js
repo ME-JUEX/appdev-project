@@ -1,11 +1,20 @@
 const STORAGE_KEY = "dayflow.tasks";
     const THEME_KEY = "dayflow.theme";
-    const today = () => new Date().toISOString().slice(0, 10);
+    const today = () => {
+      const date = new Date();
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
+    const createId = () => (
+      globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    );
 
     const starterTasks = [
-      { id: crypto.randomUUID(), title: "Plan the week ahead", category: "Personal", date: today(), completed: false },
-      { id: crypto.randomUUID(), title: "Review project priorities", category: "Work", date: today(), completed: true },
-      { id: crypto.randomUUID(), title: "Take a 30-minute walk", category: "Health", date: today(), completed: false }
+      { id: createId(), title: "Plan the week ahead", category: "Personal", date: today(), completed: false },
+      { id: createId(), title: "Review project priorities", category: "Work", date: today(), completed: true },
+      { id: createId(), title: "Take a 30-minute walk", category: "Health", date: today(), completed: false }
     ];
 
     let tasks = loadTasks();
@@ -35,7 +44,11 @@ const STORAGE_KEY = "dayflow.tasks";
     }
 
     function saveTasks() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch {
+        // The app remains usable when browser storage is unavailable.
+      }
     }
 
     function escapeHtml(value) {
@@ -133,7 +146,7 @@ const STORAGE_KEY = "dayflow.tasks";
     }
 
     function closeDialog() {
-      elements.dialog.close();
+      if (elements.dialog.open) elements.dialog.close();
     }
 
     document.getElementById("addButton").addEventListener("click", () => openDialog());
@@ -152,9 +165,9 @@ const STORAGE_KEY = "dayflow.tasks";
 
       if (id) {
         const task = tasks.find(item => item.id === id);
-        Object.assign(task, data);
+        if (task) Object.assign(task, data);
       } else {
-        tasks.push({ id: crypto.randomUUID(), ...data, completed: false });
+        tasks.push({ id: createId(), ...data, completed: false });
       }
       saveTasks();
       closeDialog();
@@ -198,13 +211,23 @@ const STORAGE_KEY = "dayflow.tasks";
     const themeButton = document.getElementById("themeButton");
     function setTheme(theme) {
       document.documentElement.dataset.theme = theme;
-      localStorage.setItem(THEME_KEY, theme);
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch {
+        // Theme can still change for the current session.
+      }
     }
     themeButton.addEventListener("click", () => {
       setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     });
 
-    setTheme(localStorage.getItem(THEME_KEY) || "light");
+    let savedTheme = "light";
+    try {
+      savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    } catch {
+      savedTheme = "light";
+    }
+    setTheme(savedTheme);
     document.getElementById("dateLabel").textContent = new Date().toLocaleDateString(undefined, {
       weekday: "long", month: "long", day: "numeric"
     });
